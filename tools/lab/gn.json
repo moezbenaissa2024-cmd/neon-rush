@@ -1,0 +1,7 @@
+[["_go","G.go();G.sim(.2);G.menuOff();window.B=G.P.bank.root.position;window.W=G.P.guns.root.position;window.at=(o,x,z,yaw,p=0)=>{pl.put(o.x+x,.17,o.z+z,0);G.F.yaw=yaw;G.F.pitch=p;G.sim(.4)};window.get=async(k,slot)=>{const h=pl.hand[1];if(h.held)pl.free(h,false);G.F.rg=0;G.sim(.1);const it=G.guns.make(k,h.p.clone());it.paid=true;G.phys.item(it);G.F.rg=1;pl.take(h,it,true);h.wasG=true;G.sim(.3);await new Promise(r=>setTimeout(r,250));G.sim(.05);return it}; return Object.entries(G.guns.slots).map(([k,v])=>k+':'+v?.kind).join()"],
+["1","at(W,3.4,-1.2,.05,-.12);await get('pistol');return G.shot()+' '+pl.hand[1].held?.kind+' hp '+pl.hand[1].h?.p"],
+["2","await get('akm');G.F.lg=0;const w=pl.hand[1].held;const f=V(0,.2,-.13).applyQuaternion(w.q).add(w.p);G.F.LW=f;G.sim(.3);G.F.lg=1;G.sim(.3);return G.shot()+' by '+w.by.length"],
+["3","const w=pl.hand[1].held;G.F.rt=1;G.sim(.12);const r=G.shot();return r+' ammo '+w.ammo"],
+["4","G.F.rt=0;G.F.lg=0;G.F.LW=null;G.sim(.2);await get('rifle');return G.shot()"],
+["5","await get('katana');return G.shot()"],["6","await get('m4');return G.shot()"],["7","await get('revolver');return G.shot()"],["8","await get('shotgun');G.F.pitch=-1.2;G.sim(.2);return G.shot()"],
+["9","await get('knife');G.F.pitch=-.3;G.sim(.2);return G.shot()"]]

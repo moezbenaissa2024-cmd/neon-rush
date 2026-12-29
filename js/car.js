@@ -1,0 +1,27 @@
+// Cars you can really drive: springs, tyres that let go, weight that shifts, and crashes that bend things but never hurt you.
+import { THREE, V, clamp, damp } from './core.js';
+import { MASK, G } from './phys.js';
+import { SHOP } from './cab/garage.js';
+export { SHOP };
+export const SEAT = [V(.38, 0, -.12), V(-.38, 0, -.12)], SEATN = [V(0, 0, 0), V(0, 0, 0)];
+const FWD = V(0, 0, 1), q0 = new THREE.Quaternion(), v0 = V(), v1 = V(), v2 = V();
+export class Car {
+  constructor(phys, spec, p, yaw) { this.phys = phys; this.spec = spec; this.p = V().copy(p); this.q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), yaw); this.m = new THREE.Matrix4(); this.steer = 0; this.wheel = 0; this.gas = 0; this.brake = 0; this.spin = 0; this.v = 0; this.dmg = 0; this.rpm = 1; this.gear = 1; this.vel = V(); this.flip = 0; this.local = true; this.make(); this.read(); }
+  make() {
+    const R = this.phys.R, w = this.phys.w, b = this.b = w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(this.p.x, this.p.y + .15, this.p.z).setRotation(this.q).setCcdEnabled(true).setAngularDamping(.7).setLinearDamping(.02).setCanSleep(false));
+    this.col = [w.createCollider(R.ColliderDesc.roundCuboid(.84, .16, 2.02, .1).setTranslation(0, .52, .02).setMass(0).setFriction(.25).setRestitution(.18).setCollisionGroups(MASK.car).setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(9000), b), w.createCollider(R.ColliderDesc.roundCuboid(.6, .16, .85, .1).setTranslation(0, .92, -.25).setMass(0).setFriction(.3).setCollisionGroups(MASK.car), b)]; for (const c of this.col) this.phys.owner.set(c.handle, this);
+    b.setAdditionalMassProperties(1300, { x: 0, y: .34, z: -.02 }, { x: 1900, y: 2100, z: 620 }, { x: 0, y: 0, z: 0, w: 1 }, true); const v = this.vc = w.createVehicleController(b); for (const [x, z] of [[.80, 1.47], [-.80, 1.47], [.80, -1.31], [-.80, -1.31]]) v.addWheel({ x, y: .54, z }, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, .24, .384); for (let i = 0; i < 4; i++) { v.setWheelSuspensionStiffness(i, 34); v.setWheelSuspensionCompression(i, 3.0); v.setWheelSuspensionRelaxation(i, 4.2); v.setWheelMaxSuspensionTravel(i, .2); v.setWheelMaxSuspensionForce(i, 30000); v.setWheelFrictionSlip(i, 2.3); v.setWheelSideFrictionStiffness(i, 1); }
+  }
+  // gas, brake 0..1; turn -1 (left) .. 1 (right); reverse when you brake at a standstill
+  drive(h, gas, brake, turn, hand = 0) {
+    const v = this.vc, sp = this.v, S = this.spec, top = 38 * S.speed, lim = clamp(.60 / (1 + Math.abs(sp) * .062), .085, .60); this.steer = damp(this.steer, turn * lim, 14, h); let F = 0, B = 0; if (gas > .02) { if (sp < -1) B = gas * 60; else F = gas * 8600 * S.speed * Math.max(0, 1 - Math.pow(Math.max(0, sp) / top, 2)); } if (brake > .02) { if (sp > .8) B = brake * 62; else F = -brake * 4600 * Math.max(0, 1 + sp / 11); } if (gas < .02 && brake < .02) B = Math.abs(sp) < 1.2 ? 14 : 1.6; this.gas = gas; this.brake = brake; const drift = clamp((Math.abs(sp) - 9) / 14) * Math.abs(turn) * gas;
+    for (let i = 0; i < 4; i++) { const f = i < 2; v.setWheelSteering(i, f ? -this.steer : 0); v.setWheelEngineForce(i, F * (f ? .16 : .34)); v.setWheelBrake(i, hand && !f ? 90 : B * (f ? .6 : .4)); v.setWheelFrictionSlip(i, (f ? 2.5 : 2.35 - drift * .55 - hand * .9) * S.grip); }
+    v.updateVehicle(h, undefined, (G.CAR << 16 | (G.WORLD | G.LOW)) >>> 0, (c) => !this.col.includes(c)); const l = this.b.linvel(), k = Math.hypot(l.x, l.z); this.b.applyImpulse({ x: -l.x * k * .42 * h, y: -k * k * .9 * h, z: -l.z * k * .42 * h }, true);
+    // upside down: gently roll back onto the wheels
+    const up = v0.set(0, 1, 0).applyQuaternion(this.q); if (up.y < .55 && k < 4) this.flip += h; else this.flip = Math.max(0, this.flip - h); if (this.flip > .9) { const ax = v1.crossVectors(up, v2.set(0, 1, 0)); if (ax.lengthSq() < .01) ax.copy(FWD).applyQuaternion(this.q); ax.normalize(); const l2 = this.b.linvel(); this.b.setAngvel({ x: ax.x * 2.6, y: ax.y * 2.6, z: ax.z * 2.6 }, true); if (l2.y < 1.2) this.b.setLinvel({ x: l2.x, y: 1.5, z: l2.z }, true); if (up.y > .9) this.flip = 0; }
+  }
+  read(dt = 0) { if (this.b) { const t = this.b.translation(), r = this.b.rotation(), l = this.b.linvel(); this.p.set(t.x, t.y, t.z); this.q.set(r.x, r.y, r.z, r.w); this.vel.set(l.x, l.y, l.z); this.v = v0.copy(FWD).applyQuaternion(this.q).dot(this.vel); } this.m.compose(this.p, this.q, v2.set(1, 1, 1)); const f = v0.copy(FWD).applyQuaternion(this.q); this.yaw = Math.atan2(f.x, f.z); this.spin += this.v * dt / .384; const a = Math.abs(this.v), gears = [0, 9, 16, 24, 32, 99]; let g = 1; while (a > gears[g] && g < 5) g++; if (g !== this.gear) { this.gear = g; this.shift = .16; } this.shift = Math.max(0, (this.shift || 0) - dt); const lo = gears[g - 1], hi = Math.min(42, gears[g]), r = 1 + clamp((a - lo * .55) / (hi - lo * .55)) * 7.4; this.rpm = damp(this.rpm, this.shift ? r * .7 : Math.max(r, 1 + this.gas * 2.2 * (a < 4 ? 1 : 0)), 9, dt || .016); }
+  slip() { let s = 0; for (let i = 0; i < 4; i++) if (this.vc.wheelIsInContact(i)) s = Math.max(s, Math.abs(this.vc.wheelSideImpulse(i) || 0)); const side = v0.set(1, 0, 0).applyQuaternion(this.q).dot(this.vel); return clamp((Math.abs(side) - 1.4) / 5) * (Math.abs(this.v) > 3 ? 1 : 0) + (this.brake > .7 && this.v > 9 ? .5 : 0); }
+  world(l, o) { return o.copy(l).applyMatrix4(this.m); }
+  remove() { if (!this.b) return; for (const c of this.col) this.phys.owner.delete(c.handle); this.phys.w.removeVehicleController(this.vc); this.phys.w.removeRigidBody(this.b); this.b = null; }
+}

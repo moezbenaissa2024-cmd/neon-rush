@@ -1,0 +1,4 @@
+[["_go","G.go();G.sim(.3);const o={};for(const it of G.items.stores.get('toylab').items){(o[it.kind]??=[it.size.map(v=>+v.toFixed(3)),0,it.home.p.toArray().map(v=>+v.toFixed(2)),it.home.q.toArray().map(v=>+v.toFixed(2))])[1]++}return o"],
+["a","const s=G.P.toylab.root.position;const h=G.items.stores.get('toylab').items.find(i=>i.kind==='bow').home.p;pl.put(h.x,.17,h.z+.75,0);G.F.yaw=0;G.F.pitch=-.5;G.sim(.7);return G.shot()+' '+h.toArray().map(v=>v.toFixed(2))"],
+["b","const it=G.items.stores.get('toylab').items.find(i=>i.kind==='bow');const c=it.center(V());G.F.RW=c.clone().add(V(0,.04,.03));G.F.rg=0;G.sim(.3);G.F.rg=1;G.sim(.1);G.F.RW=null;G.F.R=V(.05,-.05,-.5);G.F.pitch=0;G.sim(.8);const w=pl.hand[1].held;return G.shot()+' '+w?.kind"],
+["c","const s=G.P.toylab.root.position;pl.put(s.x+10.1,.17,s.z-3.4,0);G.F.pitch=-.35;G.sim(.6);return G.shot()"]]

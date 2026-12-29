@@ -1,0 +1,1 @@
+[["_go", "G.go();G.sim(.4);G.menuOff();window.S=n=>G.P[n].root.position;window.stand=(x,z,yaw=0)=>{pl.put(x,.17,z,yaw);G.F.yaw=0;G.F.pitch=0;G.sim(.3)};G.getIn(G.mine,0);G.legs=1;1"], ["a", "G.F.yaw=0;G.F.pitch=-.85;G.sim(.5);return G.shot()"]]

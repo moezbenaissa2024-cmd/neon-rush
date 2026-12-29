@@ -1,0 +1,7 @@
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import * as THREE from 'three';import fs from 'fs';
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);const d=await io.read('../dl/m/CarConcept.glb');const M=new THREE.Matrix4(),out={};
+for(const n of d.getRoot().listNodes()){const m=n.getMesh();if(!m)continue;const nm=n.getName();if(!/^Interior(Dash|SteeringDash|SteeringBase|Mid|DoorL0|DoorR0)|WindshieldGasket|BodyHoodInterior|InteriorCage/.test(nm))continue;M.fromArray(n.getWorldMatrix());
+ for(const q of m.listPrimitives()){const P=q.getAttribute('POSITION'),I=q.getIndices();const key=new Map(),pos=[],id=[];for(let i=0;i<P.getCount();i++){const v=new THREE.Vector3().fromArray(P.getElement(i,[])).applyMatrix4(M);const k=v.toArray().map(x=>Math.round(x*2000)).join();let r=key.get(k);if(r===undefined){r=pos.length;key.set(k,r);pos.push(v.toArray())}id.push(r)}
+  const E=new Map(),tris=[];for(let i=0;i<I.getCount();i+=3){const t=[0,1,2].map(j=>id[I.getScalar(i+j)]);tris.push(t);for(let j=0;j<3;j++){const a=t[j],b=t[(j+1)%3];if(a===b)continue;const k=a<b?a+'_'+b:b+'_'+a;E.set(k,(E.get(k)||0)+1)}}
+  const bd=[...E].filter(([k,c])=>c===1).map(([k])=>k.split('_').map(Number));out[nm+(q.getMaterial()?.getName()?':'+q.getMaterial().getName():'')]={pos,tris,bd};console.log(nm,q.getMaterial()?.getName(),pos.length,tris.length,'boundary edges',bd.length)}}
+fs.writeFileSync('../build/edges.json',JSON.stringify(out));

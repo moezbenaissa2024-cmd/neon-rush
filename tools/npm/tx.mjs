@@ -1,0 +1,2 @@
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import fs from 'fs';
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);for(const [f,o] of [['Michelle','mi'],['CesiumMan','ce']]){const d=await io.read(`../dl/m/${f}.glb`);d.getRoot().listTextures().forEach((t,i)=>fs.writeFileSync(`../dl/${o}${i}.png`,t.getImage()));const s=d.getRoot().listSkins()[0];console.log(f,s.listJoints().map(j=>j.getName()).join())}

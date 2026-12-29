@@ -1,0 +1,3 @@
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {MeshoptDecoder as MD} from 'meshoptimizer';await MD.ready;
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MD});
+for(const f of process.argv.slice(2)){const d=await io.read(f);const r=d.getRoot();console.log(f);for(const m of r.listMeshes())for(const p of m.listPrimitives())console.log('  ',m.getName(),p.getMaterial()?.getName(),p.getIndices().getCount()/3,p.listTargets().length);for(const t of r.listTextures())console.log('   tex',t.getName(),t.getSize(),t.getImage().length,t.getMimeType());console.log(r.listNodes().map(n=>n.getName()).filter(n=>/jaw|eye|lip|brow|tongue|lid/i.test(n)).join(' '))}

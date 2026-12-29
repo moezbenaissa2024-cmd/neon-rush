@@ -1,0 +1,7 @@
+// the city's photo walls and ground, as one file
+import sharp from 'sharp';import {file,packer} from './packi.mjs';const F='../build/facade/',T='../dl/ph/t/',P=packer();const head={size:1024,nsize:512,col:[],nor:[]};
+const W=['deco','slab','ribbon','glass','grid','brown','loft','brick','ground'];
+const one=async(col,mask,nor)=>{let c=sharp(await sharp(col).resize(1024,1024).removeAlpha().toBuffer());if(mask)c=c.joinChannel(await sharp(mask).resize(1024,1024).removeAlpha().extractChannel(0).toBuffer());const a=await c.webp({quality:82,alphaQuality:70,smartSubsample:true}).toBuffer();const b=await sharp(nor).resize(512,512).removeAlpha().webp({quality:84,smartSubsample:true}).toBuffer();head.col.push([P.put(a),a.length]);head.nor.push([P.put(b),b.length])};
+for(const n of W)await one(F+n+'.alb.png',F+n+'.mask.png',F+n+'.nor.png');
+for(const n of ['clean_asphalt','asphalt_04','concrete_pavers_02','granite_tile_04','concrete_wall_008']){const nr=await sharp(await sharp(T+n+'/nor_gl.jpg').resize(512,512).removeAlpha().toBuffer()).toBuffer();const {data,info}=await sharp(nr).raw().toBuffer({resolveWithObject:true}),ro=await sharp(T+n+'/Rough.jpg').resize(512,512).greyscale().raw().toBuffer(),d=Buffer.alloc(512*512*3);for(let i=0;i<512*512;i++){d[i*3]=data[i*info.channels];d[i*3+1]=data[i*info.channels+1];d[i*3+2]=ro[i]}await one(T+n+'/Diffuse.jpg',null,await sharp(d,{raw:{width:512,height:512,channels:3}}).png().toBuffer())}
+file('city',head,P.c);

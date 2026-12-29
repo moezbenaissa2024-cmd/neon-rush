@@ -1,0 +1,1 @@
+[["_go", "G.go();G.sim(.5);return Object.entries(G.P).map(([k,s])=>k+' '+JSON.stringify(s.meta?.size||s.size||s.head?.size)+' '+s.root.position.toArray().map(v=>v.toFixed(1))+' ry '+s.root.rotation.y.toFixed(2)+' door '+JSON.stringify(s.meta?.door||s.door||s.head?.door)).join('\\n')"]]

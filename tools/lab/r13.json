@@ -1,0 +1,5 @@
+[["_go","G.go();G.sim(.4);G.menuOff();G.getIn(G.mine,0);1"],
+["a","G.F.yaw=2.5;G.F.pitch=-.15;G.sim(.5);return G.shot()"],
+["b","G.F.yaw=1.0;G.F.pitch=-.15;G.sim(.4);return G.shot()"],
+["c","G.F.yaw=-.5;G.F.pitch=-.8;G.sim(.4);return G.shot()"],
+["d","G.F.pitch=-.1;G.F.yaw=0;pl.put=pl.put;const y0=G.mine.yaw;G.F.k=['KeyW'];G.sim(1.5);G.F.k=['KeyW','KeyA'];G.sim(1);const y1=G.mine.yaw;G.F.k=['KeyW','KeyD'];G.sim(1.6);const y2=G.mine.yaw;return G.shot()+' A '+(y1-y0).toFixed(2)+' D '+(y2-y1).toFixed(2)"]]

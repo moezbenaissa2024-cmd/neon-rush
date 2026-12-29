@@ -1,0 +1,3 @@
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import * as THREE from 'three';
+const d=await new NodeIO().registerExtensions(ALL_EXTENSIONS).read('../dl/m/CarConcept.glb');const M=new THREE.Matrix4(),V=new THREE.Vector3();
+for(const n of d.getRoot().listNodes()){if(!/light|signal|Pillars|Rear/i.test(n.getName())||!n.getMesh())continue;M.fromArray(n.getWorldMatrix());const b=new THREE.Box3();for(const p of n.getMesh().listPrimitives()){const P=p.getAttribute('POSITION');for(let i=0;i<P.getCount();i++)b.expandByPoint(V.fromArray(P.getElement(i,[])).applyMatrix4(M))}console.log(n.getName().padEnd(26),b.min.toArray().map(x=>x.toFixed(2)).join(' '),'|',b.max.toArray().map(x=>x.toFixed(2)).join(' '))}

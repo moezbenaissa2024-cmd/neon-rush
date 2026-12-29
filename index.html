@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neon Rush</title>
+<meta name="claude:search" content="Neon Rush is a VR open-city game to hang out in with friends. You drive cars through a realistic night city, crash without dying, and walk into real shops. You pick things up with physical hands, open them, eat and drink them, and pay at the counter. It needs a VR headset; on a normal screen you can look around with mouse and keys.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2315181d'/><path d='M4 20c0-3 3-4 6-4l4-5h7l4 5c3 0 4 2 4 5H4z' fill='%23d3352b'/><circle cx='10' cy='22' r='3' fill='%23fff'/><circle cx='23' cy='22' r='3' fill='%23fff'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Tilt+Neon&family=Bungee&family=Russo+One&family=Chakra+Petch:wght@600;700&family=Pacifico&family=Monoton&family=Oswald:wght@500;600;700&family=Lilita+One&display=block">
+<style>
+:root{--ink:#f3f1ea;--red:#c3272b;--bg:#0b0d11}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:500 17px/1.45 Oswald,"Arial Narrow",sans-serif;overflow:hidden;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--bg);transition:opacity .5s}#load.gone{opacity:0;pointer-events:none}
+#load b,#start h1{font-size:clamp(44px,8vw,88px);font-weight:700;line-height:1;margin:0;letter-spacing:.01em}#load i{display:block;width:min(320px,70vw);height:5px;background:#262a32;border-radius:3px;overflow:hidden}#loadB{display:block;height:100%;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform .25s}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:max(24px,4vw);padding-bottom:max(28px,env(safe-area-inset-bottom),4vw);background:linear-gradient(0deg,rgba(8,10,14,.88) 0,rgba(8,10,14,.55) 38%,transparent 66%)}#start[hidden]{display:none}
+#start p{margin:0;max-width:54ch;color:#cfd2d8}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+button{font:600 20px/1 Oswald,sans-serif;color:#fff;background:var(--red);border:0;border-radius:10px;padding:17px 28px;min-height:52px;cursor:pointer}button.two{background:#2b3039}button:hover{filter:brightness(1.12)}button:focus-visible{outline:3px solid #fff;outline-offset:3px}button:disabled{background:#3a3f49;color:#aab0ba;cursor:default;filter:none}
+#keys{position:fixed;left:16px;bottom:14px;font-size:15px;color:#e6e6e6;background:rgba(10,12,16,.62);padding:9px 14px;border-radius:9px;max-width:calc(100vw - 32px)}#keys[hidden]{display:none}
+#dot{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;opacity:.7;pointer-events:none}#dot[hidden]{display:none}
+details{max-width:70ch;color:#aab0ba;font-size:14px}details p{margin:.4em 0!important;max-height:26vh;overflow:auto}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@dimforge/rapier3d-compat":"https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas><div id="dot" hidden></div>
+<div id="load"><b>Neon Rush</b><i><span id="loadB"></span></i><span id="loadT">Loading</span></div>
+<main id="start" hidden>
+<h1>Neon Rush</h1>
+<p id="why">Put on your headset and press Enter VR. Drive anywhere with your friends, crash all you want, walk into the shops and pick up everything.</p>
+<div class="row"><button id="vr" disabled>Looking for a headset</button><button id="flat" class="two">Look around on this screen</button></div>
+<details><summary>Credits</summary><p>Scanned products: Google Scanned Objects and the YCB object set, CC BY 4.0. Rooms, trees and surfaces: Poly Haven, CC0. More models: Mint, CC0. Gloves: SteamVR Unity Plugin, © Valve Corporation, BSD 3-Clause. Your car: Car Concept, © Khronos Group and Eric Chadwick, CC BY 4.0. People: Microsoft Rocketbox avatars, MIT. Organs: BodyParts3D, (c) The Database Center for Life Science licensed under CC Attribution-Share Alike 2.1 Japan (simplified and recoloured). Physics: Rapier, Apache 2.0. 3D: three.js, MIT. Friends: PeerJS, MIT. Voices are synthetic speech made with Kokoro, Apache 2.0. Sounds: CC0 packs by rubberduck and Kenney, and recordings from the free-sfx-library. The brands on scanned packs belong to their owners, who have nothing to do with this game.</p></details>
+</main>
+<div id="keys" hidden>WASD walk or drive · mouse look · left button grab · right button open or press · R hold at mouth · E car · X new car · M menu</div>
+<script type="module" src="js/main.js"></script>
+<script type="module">
+const $=i=>document.getElementById(i),vr=$('vr'),G=()=>window.G;
+const no=t=>{vr.textContent=t;vr.disabled=true};
+(async()=>{if(!navigator.xr)return no('No headset found here');let ok=false;try{ok=await navigator.xr.isSessionSupported('immersive-vr')}catch{}if(!ok){no('No headset found here');$('why').textContent='This is a VR game. Open this page in the browser of your headset, or on a PC with SteamVR running. You can also look around on this screen.';return}vr.textContent='Enter VR';vr.disabled=false})();
+vr.onclick=async()=>{const g=G();if(!g?.ok)return;try{const s=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['bounded-floor']});g.sound.start().catch(()=>{});await g.r.xr.setSession(s);$('start').hidden=true;$('keys').hidden=true;$('dot').hidden=true;s.addEventListener('end',()=>{$('start').hidden=false});}catch(e){$('why').textContent='The headset did not start: '+e.message}};
+$('flat').onclick=()=>{$('start').hidden=true;$('keys').hidden=false;$('dot').hidden=false;G().go();$('c').requestPointerLock?.()?.catch?.(()=>{})};
+addEventListener('keydown',e=>{if(e.code==='Escape'&&!G()?.r.xr.isPresenting&&$('start').hidden){$('start').hidden=false;$('keys').hidden=true;$('dot').hidden=true}});
+</script>
+</body>
+</html>

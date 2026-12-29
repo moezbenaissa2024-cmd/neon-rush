@@ -1,0 +1,3 @@
+L='["chips.0","can.0","can.1","slim.0","water","cola","juice.0","juice.1","milk","choco","noodles","lolli","sandwich","sub","croissant","cup","apple","banana","orange","pineapple","gummy","popcorn","softcup","bun","ramen","rice","takeout","nigiri","maki","lobster","donutP","donutS","donutC","cupcakeC","cupcakeV","cone","sundae","cakeS","cheese","cakeC"]'
+M='["boba","cotton","cookie","burger","fries","teddy","cube","duck","dragontoy","yoyo","chibi","bow","arrow","crown","wizard","tophat","viking","samurai","partyhat","santa","moto","phones","shades","dryer","scissors","razor","brush","spray","bottle","can.2"]'
+timeout 100 node view.cjs ../build/out/it 1600x1000 sharp "[[\"a\",\"G.sheet($(echo $L|sed 's/"/\\"/g'),8)\"],[\"b\",\"G.sheet($(echo $M|sed 's/"/\\"/g'),8)\"]]"

@@ -5,15 +5,15 @@ import { GOODS } from './goods.js';
 
 const Q = (x = 0, y = 0, z = 0, w = 1) => new THREE.Quaternion(x, y, z, w);
 // simple solid used for gripping and for resting on things
-const ROUND = new Set('round bat tube soup tuna chef coffeecan tasters nitric fuel orgwhey nesquik tonicA tonicB bowls muffin bagel donutP donutS donutC can slim water cola noodles cup softcup popcorn boba spray bottle lolli bun ramen rice cone sundae cupcakeC cupcakeV yoyo partyhat tophat'.split(' ')), BALL = new Set('lemon peach pear plum strawberry apple orange avocado kiwi lime lychee pomegranate gummy duck cotton teddy chibi globe'.split(' '));
+const ROUND = new Set('round kfcCup hardCup kfcBucket sauce bat tube soup tuna chef coffeecan tasters nitric fuel orgwhey nesquik tonicA tonicB bowls muffin bagel donutP donutS donutC can slim water cola noodles cup softcup popcorn boba spray bottle lolli bun ramen rice cone sundae cupcakeC cupcakeV yoyo partyhat tophat'.split(' ')), BALL = new Set('lemon peach pear plum strawberry apple orange avocado kiwi lime lychee pomegranate gummy duck cotton teddy chibi globe'.split(' '));
 let DATA = null; const GEO = new Map();
-export async function loadItems() { DATA = {}; for (const n of ['items', 'arms', 'food']) { const { head, u8 } = await asset(n); for (const k in head.items) DATA[k] = Object.assign(head.items[k], { kind: k, u8 }); } }
+export async function loadItems() { DATA = {}; for (const n of ['items', 'arms', 'food', 'diner', 'mallfill', 'kfcshop']) { const { head, u8 } = await asset(n); for (const k in head.items) DATA[k] = Object.assign(head.items[k], { kind: k, u8 }); } }
 export const isItem = (kind) => kind.split('.')[0] in DATA;
 export const sizeOf = (kind) => DATA[kind.split('.')[0]]?.size || [.1, .1, .1];
 export const shapeOf = (kind) => { const k = kind.split('.')[0]; return ROUND.has(k) ? 1 : BALL.has(k) ? 2 : 0; };
 export function rawGeo(kind, lod) { const d = DATA[kind.split('.')[0]], e = d[lod], b = d.u8.buffer; return { v: e.v, t: e.t, K: e.K, pos: new Int16Array(b, e.p, e.v * 4), nor: new Int8Array(b, e.n, e.v * 4), uv: new Uint16Array(b, e.u, e.v * 2), idx: new Uint16Array(b, e.i, e.t * 3) }; }
 export function itemGeo(kind, lod = 'near') {
-  const k = kind.split('.')[0] + lod; if (GEO.has(k)) return GEO.get(k); const r = rawGeo(kind, lod), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(r.pos, 4), 3, 0)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(r.nor, 4), 3, 0, true)); g.setAttribute('uv', new THREE.BufferAttribute(r.uv, 2, true)); g.setIndex(new THREE.BufferAttribute(r.idx, 1)); g.K = r.K; GEO.set(k, g); return g;
+  const k = kind.split('.')[0] + lod; if (GEO.has(k)) return GEO.get(k); const r = rawGeo(kind, lod), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(r.pos, 4), 3, 0)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(r.nor, 4), 3, 0, true)); g.setAttribute('uv', new THREE.BufferAttribute(r.uv, 2, true)); if (DATA[kind.split('.')[0]].fill) g.setAttribute('aW', new THREE.InterleavedBufferAttribute(g.attributes.position.data, 1, 3)); g.setIndex(new THREE.BufferAttribute(r.idx, 1)); g.K = r.K; GEO.set(k, g); return g;
 }
 
 // ---- close by: many copies of one kind in one draw, each with its own light
@@ -39,9 +39,15 @@ const HV = /* glsl */`uniform float uK,uOpen; uniform vec3 uSize; out vec3 vP,vN
 #ifdef BAG
 in vec4 aBag;
 #endif
+#ifdef FILL
+in float aW; uniform float uLeft;
+#endif
 void main(){ vec3 p=position/uK, n=normal;
 #ifdef BAG
  float o=uOpen*aBag.w; p+=aBag.xyz*o; n=normalize(n+vec3(0.,-.5*o*sign(n.z)*0.,0.));
+#endif
+#ifdef FILL
+ if(aW>.5) p.y=max(uSize.y*.03,p.y-(1.-uLeft)*uSize.y*.9); if(aW>.5&&uLeft<.02) p*=0.;
 #endif
  vO=p; vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; vN=mat3(modelMatrix)*n; vU=uv; gl_Position=projectionMatrix*viewMatrix*vec4(bendW(w.xyz),1.); }`;
 const HF = /* glsl */`uniform sampler2D uMap,uNR; uniform vec4 uBite[6]; uniform vec3 uIn,uSize; uniform float uHot,uFade,uOpen; uniform vec2 uGore; in vec3 vP,vN,vO; in vec2 vU; uniform mat4 modelMatrix;
@@ -57,13 +63,13 @@ void main(){ bool in_=false; vec3 bn=vec3(0.); float edge=1.; for(int i=0;i<6;i+
  } else { vec3 t=texture(uNR,vU).rgb; me=step(.5,t.b); ro=clamp((t.b-me*.502)/.49,.08,1.); vec2 h=(t.rg*2.-1.); vec3 dp1=dFdx(vP),dp2=dFdy(vP); vec2 du1=dFdx(vU),du2=dFdy(vU); vec3 p2=cross(dp2,N),p1=cross(N,dp1),T=p2*du1.x+p1*du2.x,B=p2*du1.y+p1*du2.y; float im=inversesqrt(max(dot(T,T),dot(B,B))+1e-20); N=normalize(T*im*h.x-B*im*h.y+N*sqrt(max(.05,1.-dot(h,h)))); al*=mix(.55,1.,smoothstep(0.,1.,edge)); }
  if(uGore.x>0.){ float n=vn(vO.xy*vec2(70.,24.))*.5+vn(vO.zy*vec2(150.,60.)+3.)*.3+vn(vO.xy*vec2(260.,120.))*.2, t=smoothstep(uGore.y,uGore.y+.05,vO.y); float k=smoothstep(.62-uGore.x*.42,.66-uGore.x*.42,n*t); al=mix(al,vec3(.17,.004,.004)*(.7+.6*n),k); me*=1.-k; ro=mix(ro,.18,k); }
  vec3 c=lit(al,N,E,ro,me*.8); float nv=max(0.,dot(N,E)); c+=uHot*uGlow*(.05+1.2*pow(1.-nv,2.5)); o_=vec4(tone(c),1.); }`;
-const INSIDE = { apple: 'fff0c0', orange: 'ffa638', banana: 'fff2c4', pineapple: 'ffdf60', sandwich: 'f4dcae', sub: 'f6e2b8', croissant: 'ffe9b8', donutP: 'f7d9a0', donutS: 'f7d9a0', donutC: '7a4a2a', cupcakeC: '5a3018', cupcakeV: 'ffe6b0', cone: 'ffb8c8', sundae: 'fff0e0', cakeS: 'ffe2c0', cheese: 'fff0b8', cakeC: '5a2c16', cotton: 'ffd0ea', cookie: 'd9a35a', burger: 'c98a4a', bun: 'fff6e4', nigiri: 'ffffff', maki: 'ffffff', lobster: 'fff0e4', choco: '4a2412', lolli: 'ff9ad0', gummy: 'ff5a78' };
+const INSIDE = { roastK: 'f3e3c4', letK: 'dcecb0', tomK: 'd8402c', potK: 'f0dc9c', oniK: 'f6f1dc', rollK: 'f6e8c8', twister: 'f6ead0', chickSand: 'f4e2bc', hotdog: 'f0d8a8', churro: 'f2d49a', pizzaS: 'f4e0b0', pizza: 'f4e0b0', waffle: 'f6e0a8', zinger: 'f3dcae', starburger: 'c98a4a', drum: 'fbeed6', apple: 'fff0c0', orange: 'ffa638', banana: 'fff2c4', pineapple: 'ffdf60', sandwich: 'f4dcae', sub: 'f6e2b8', croissant: 'ffe9b8', donutP: 'f7d9a0', donutS: 'f7d9a0', donutC: '7a4a2a', cupcakeC: '5a3018', cupcakeV: 'ffe6b0', cone: 'ffb8c8', sundae: 'fff0e0', cakeS: 'ffe2c0', cheese: 'fff0b8', cakeC: '5a2c16', cotton: 'ffd0ea', cookie: 'd9a35a', burger: 'c98a4a', bun: 'fff6e4', nigiri: 'ffffff', maki: 'ffffff', lobster: 'fff0e4', choco: '4a2412', lolli: 'ff9ad0', gummy: 'ff5a78' };
 const PARTS = ['slide', 'mag', 'trig']; export const partBox = (kind, p) => DATA[kind]?.[p]?.box; export const dataOf = (kind) => DATA[kind];
 const texCache = new Map(); // sharp pictures, kept for the last few things you held
 const load = (k, u8, o, n, opt) => { let t = texCache.get(k); if (!t) { t = texture(u8, o, n, opt); texCache.set(k, t); if (texCache.size > 40) { const [f] = texCache.keys(); texCache.get(f).then(x => { if (!x.used) { x.dispose(); texCache.delete(f); } }); } } return t; };
 export async function heroMesh(kind, open = false) {
   const k = kind.split('.')[0], e = DATA[k], [map, nr] = await Promise.all([load('c' + kind, e.u8, ...e.tex[kind] || e.tex[k] || Object.values(e.tex)[0], { aniso: 12 }), load('n' + k, e.u8, ...e.nr, { srgb: false, aniso: 6 })]); map.used = (map.used || 0) + 1; nr.used = (nr.used || 0) + 1;
-  const bag = open && k === 'chips', g = bag ? openBag() : itemGeo(k), m = new THREE.Mesh(g, material(HV, HF, { dynamic: true, side: THREE.DoubleSide, defines: bag ? { BAG: '' } : {}, uniforms: { uK: { value: g.K }, uMap: { value: map }, uNR: { value: nr }, uBite: { value: [...Array(6)].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uIn: { value: new THREE.Color('#' + (INSIDE[k] || 'fff0d8')) }, uSize: { value: V(...e.size) }, uHot: { value: 0 }, uFade: { value: 1 }, uOpen: { value: 0 }, uGore: { value: new THREE.Vector2() } } })); m.frustumCulled = false; m.kind = kind; for (const p of PARTS) if (e[p]) { const o = m[p] = new THREE.Mesh(itemGeo(k, p), m.material); o.frustumCulled = false; m.add(o); } m.free = () => { map.used--; nr.used--; m.material.dispose(); m.removeFromParent(); }; return m;
+  const bag = open && k === 'chips', g = bag ? openBag() : itemGeo(k), m = new THREE.Mesh(g, material(HV, HF, { dynamic: true, side: THREE.DoubleSide, defines: bag ? { BAG: '' } : e.fill ? { FILL: '' } : {}, uniforms: { uK: { value: g.K }, uMap: { value: map }, uNR: { value: nr }, uBite: { value: [...Array(6)].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uIn: { value: new THREE.Color('#' + (INSIDE[k] || 'fff0d8')) }, uSize: { value: V(...e.size) }, uHot: { value: 0 }, uFade: { value: 1 }, uOpen: { value: 0 }, uLeft: { value: 1 }, uGore: { value: new THREE.Vector2() } } })); m.frustumCulled = false; m.kind = kind; for (const p of PARTS) if (e[p]) { const o = m[p] = new THREE.Mesh(itemGeo(k, p), m.material); o.frustumCulled = false; m.add(o); } m.free = () => { map.used--; nr.used--; m.material.dispose(); m.removeFromParent(); }; return m;
 }
 // the chip bag with its top torn off: the two sides can bow apart
 let BAG = null; function openBag() {

@@ -5,9 +5,9 @@ import { GOODS } from './goods.js';
 
 const Q = (x = 0, y = 0, z = 0, w = 1) => new THREE.Quaternion(x, y, z, w);
 // simple solid used for gripping and for resting on things
-const ROUND = new Set('round bat tube soup tuna chef coffeecan tasters nitric fuel orgwhey nesquik tonicA tonicB bowls muffin bagel donutP donutS donutC can slim water cola noodles cup softcup popcorn boba spray bottle lolli bun ramen rice cone sundae cupcakeC cupcakeV yoyo partyhat tophat'.split(' ')), BALL = new Set('lemon peach pear plum strawberry apple orange gummy duck cotton teddy chibi globe'.split(' '));
+const ROUND = new Set('round bat tube soup tuna chef coffeecan tasters nitric fuel orgwhey nesquik tonicA tonicB bowls muffin bagel donutP donutS donutC can slim water cola noodles cup softcup popcorn boba spray bottle lolli bun ramen rice cone sundae cupcakeC cupcakeV yoyo partyhat tophat'.split(' ')), BALL = new Set('lemon peach pear plum strawberry apple orange avocado kiwi lime lychee pomegranate gummy duck cotton teddy chibi globe'.split(' '));
 let DATA = null; const GEO = new Map();
-export async function loadItems() { DATA = {}; for (const n of ['items', 'arms']) { const { head, u8 } = await asset(n); for (const k in head.items) DATA[k] = Object.assign(head.items[k], { kind: k, u8 }); } }
+export async function loadItems() { DATA = {}; for (const n of ['items', 'arms', 'food']) { const { head, u8 } = await asset(n); for (const k in head.items) DATA[k] = Object.assign(head.items[k], { kind: k, u8 }); } }
 export const isItem = (kind) => kind.split('.')[0] in DATA;
 export const sizeOf = (kind) => DATA[kind.split('.')[0]]?.size || [.1, .1, .1];
 export const shapeOf = (kind) => { const k = kind.split('.')[0]; return ROUND.has(k) ? 1 : BALL.has(k) ? 2 : 0; };

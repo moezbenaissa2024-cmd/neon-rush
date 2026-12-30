@@ -22,9 +22,10 @@ export async function loadCity(renderer) {
 export const NIGHT = /* glsl */`
 uniform sampler2D uField; uniform vec4 uHead[2]; uniform vec3 uHeadD[2];
 const vec2 CS=vec2(${CW.toFixed(1)},${CD.toFixed(1)});
+uniform float uLow;
 vec3 field(vec2 p){ return texture(uField,p/CS).rgb; }
 // light on something standing in the street: how much, and from which side it comes
-vec3 streetL(vec3 p,vec3 n){ vec3 a=field(p.xz), x1=field(p.xz+vec2(1.6,0.)), x0=field(p.xz-vec2(1.6,0.)), z1=field(p.xz+vec2(0.,1.6)), z0=field(p.xz-vec2(0.,1.6)); vec3 g=vec3(1.,1.,1.); vec2 d=vec2(dot(x1-x0,g),dot(z1-z0,g)); float k=dot(a,g)+.02; vec3 dir=normalize(vec3(d/k*1.6,.75)).xzy; float h=exp(-max(0.,p.y-3.)*.07);
+vec3 streetL(vec3 p,vec3 n){ vec3 a=field(p.xz); if(uLow>.5) return a*(.55+.45*n.y*.5+.2)*exp(-max(0.,p.y-3.)*.07); vec3 x1=field(p.xz+vec2(1.6,0.)), x0=field(p.xz-vec2(1.6,0.)), z1=field(p.xz+vec2(0.,1.6)), z0=field(p.xz-vec2(0.,1.6)); vec3 g=vec3(1.,1.,1.); vec2 d=vec2(dot(x1-x0,g),dot(z1-z0,g)); float k=dot(a,g)+.02; vec3 dir=normalize(vec3(d/k*1.6,.75)).xzy; float h=exp(-max(0.,p.y-3.)*.07);
   vec3 c=a*(.42+.75*max(0.,dot(n,dir))+.2*n.y)*h; c+=vec3(.020,.027,.05)*(1.1+.7*n.y)+vec3(.050,.060,.085)*max(0.,dot(n,vec3(-.4804,.5284,-.7)));
   for(int i=0;i<2;i++){ vec3 v=p-uHead[i].xyz; float l=length(v); v/=l; float s=smoothstep(.80,.97,dot(v,uHeadD[i])); c+=uHead[i].w*s*vec3(1.,.96,.88)*max(0.,-dot(n,v))*110./(l*l+30.); } return c; }
 vec3 headG(vec3 p){ vec3 c=vec3(0.); for(int i=0;i<2;i++){ vec3 v=p-uHead[i].xyz; float l=length(v); v/=l; float s=smoothstep(.86,.985,dot(v,uHeadD[i])); c+=uHead[i].w*s*vec3(1.,.96,.88)*(.10+max(0.,-v.y))*170./(l*l*.5+30.); } return c; }
@@ -37,12 +38,13 @@ vec3 haze(vec3 c,vec3 p){ vec3 v=p-cameraPosition; float d=length(v), dy=v.y/HM;
   return c*mix(vec3(1.),T,.85)+f*.80*(skyN(vec3(r.x,max(r.y,.02),r.z))*1.05+vec3(.006,.007,.012)+g*.10); }
 // how a surface answers a lamp: GGX microfacets, Smith shadowing, Schlick edges
 vec3 ggx(vec3 n,vec3 e,vec3 l,float ro,vec3 F0){ float a=max(ro*ro,.012), nl=max(dot(n,l),0.), nv=max(dot(n,e),.04); vec3 h=normalize(l+e); float nh=max(dot(n,h),0.), q=nh*nh*(a*a-1.)+1.; float D=a*a/(3.1416*q*q), k=a*.5, G=.25/((nl*(1.-k)+k)*(nv*(1.-k)+k)); return min((F0+(1.-F0)*pow(1.-max(dot(h,e),0.),5.))*D*G*nl,vec3(24.)); }
-vec3 pbrS(vec3 p,vec3 n,vec3 e,float ro,vec3 F0){ vec3 a=field(p.xz), g=vec3(1.); vec2 d=vec2(dot(field(p.xz+vec2(2.2,0.))-field(p.xz-vec2(2.2,0.)),g),dot(field(p.xz+vec2(0.,2.2))-field(p.xz-vec2(0.,2.2)),g)); vec3 l=normalize(vec3(d/(dot(a,g)+.02)*1.4,.8)).xzy; float ra=max(ro,.22); vec3 c=ggx(n,e,l,ra,F0)*a*exp(-max(0.,p.y-3.)*.07)*1.5+ggx(n,e,MOON,ra,F0)*MOONC*.10;
+vec3 pbrS(vec3 p,vec3 n,vec3 e,float ro,vec3 F0){ if(uLow>.5) return vec3(0.); vec3 a=field(p.xz), g=vec3(1.); vec2 d=vec2(dot(field(p.xz+vec2(2.2,0.))-field(p.xz-vec2(2.2,0.)),g),dot(field(p.xz+vec2(0.,2.2))-field(p.xz-vec2(0.,2.2)),g)); vec3 l=normalize(vec3(d/(dot(a,g)+.02)*1.4,.8)).xzy; float ra=max(ro,.22); vec3 c=ggx(n,e,l,ra,F0)*a*exp(-max(0.,p.y-3.)*.07)*1.5+ggx(n,e,MOON,ra,F0)*MOONC*.10;
   for(int i=0;i<2;i++) if(uHead[i].w>0.){ vec3 v=p-uHead[i].xyz; float s=length(v); v/=s; c+=ggx(n,e,-v,ra,F0)*uHead[i].w*smoothstep(.80,.97,dot(v,uHeadD[i]))*90./(s*s+30.); } return c; }
 `;
 const FAR = /* glsl */`vec3 farCity(vec3 r,vec3 c){ float az=atan(r.x,-r.z)/6.2831853+.5, e=r.y/length(r.xz); for(int k=2;k>=0;k--){ float n=k==0?150.:k==1?220.:300., x=az*n, i=floor(x), h=h21(vec2(i,float(k)*7.+3.)), h2=h21(vec2(i,float(k)*3.+11.)), hg=(.012+.10*pow(h,2.6)*(.55+.45*vn(vec2(az*9.+float(k)*4.,2.))))*(k==0?1.:k==1?1.25:1.5); float ed=.5-abs(fract(x)-.5); float in_=step(e,hg*(ed<.16*h2?.82:1.))*step(.02,ed);
    if(in_>.5){ vec2 q=vec2(fract(x)*(7.+5.*h2),e*(k==0?560.:k==1?740.:900.)); vec2 w=floor(q); float px=fwidth(q.y); float l=step(.52+.25*h2,h21(w+i*17.)); vec3 wc=mix(vec3(1.,.62,.28),vec3(.75,.88,1.),step(.68,h21(vec2(i,w.y*.0+5.)))); float m=step(.2,fract(q.x))*step(.3,fract(q.y)); m=mix(m,.55,smoothstep(.4,1.2,px)); vec3 b=vec3(.012,.017,.034)+wc*l*m*(.36+.3*h); float t=smoothstep(.86,1.,e/hg); if(h2>.72) b+=mix(vec3(.2,.5,1.),h>.5?vec3(1.,.15,.6):vec3(1.,.65,.25),step(.86,h2))*t*.8; c=mix(b,skyN(vec3(r.x,.03,r.z)),k==0?.10:k==1?.30:.5); } } return c; }`;
-export const nightU = { ...CT, uHead: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uHeadD: { value: [V(0, 0, -1), V(0, 0, -1)] } };
+export const uLow = { value: 0 };
+export const nightU = { ...CT, uLow, uHead: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uHeadD: { value: [V(0, 0, -1), V(0, 0, -1)] } };
 export const nightMat = (vs, fs, o = {}) => material(NIGHT + vs, NIGHT + FAR + fs, { ...o, uniforms: { ...nightU, uNoise: TEX.uNoise, ...(o.uniforms || {}) } });
 
 // ---- the towers

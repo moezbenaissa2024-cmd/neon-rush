@@ -77,7 +77,7 @@ let BAG = null; function openBag() {
 // ---- one thing
 export class Item {
   constructor(id, kind, store) { this.id = id; this.kind = kind; this.k = kind.split('.')[0]; this.store = store; this.p = V(); this.q = Q(); this.s = V(1, 1, 1); this.mat = new THREE.Matrix4(); this.lt = [0, 1, 2, 3, 4, 5].map(() => new THREE.Color(.5, .45, .6)); this.layer = TEX.layer.get(kind) ?? TEX.layer.get(this.k) ?? 0; this.hot = 0; this.state = 'shelf'; this.home = { p: V(), q: Q() }; this.v = V(); this.w = V(); this.size = sizeOf(kind); this.shape = shapeOf(kind); this.good = GOODS[this.k] || {}; if (this.good.kg) this.mass = this.good.kg; this.reset(); }
-  reset() { this.ammo = this.good.cap ?? 0; this.slot = null; this.paid = false; this.open = 0; this.left = 1; this.bites = 0; this.holder = null; this.tag = ''; }
+  reset() { this.ammo = this.good.cap ?? 0; this.slot = null; this.paid = false; this.open = 0; this.left = 1; this.bites = 0; this.pk = 0; this.holder = null; this.tag = ''; }
   center(o = V()) { return o.set(0, this.size[1] / 2, 0).applyQuaternion(this.q).add(this.p); }
   get loose() { return this.state !== 'shelf' && this.state !== 'gone'; }
 }

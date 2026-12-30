@@ -2,15 +2,16 @@
 import { JP, TUBE as NEON } from './signs.js';
 const glo = (c, col, b) => { c.shadowColor = col; c.shadowBlur = b; };
 const TALL = [
-  ['緑町24', '#39ff6a', 0], ['ラーメン', '#ffd21f', 1], ['居酒屋', '#ff2d55', 0], ['カラオケ', '#ff4fd8', 0], ['木の都市', '#5aa8ff', 0], ['カラオケ', '#35d6e0', 1, '#e0103c'],
-  ['カラオケ', '#ff1f3d', 1, '#fff2f2'], ['中央書店', '#3a6bff', 0], ['焼肉', '#ff5a2a', 0], ['未来都市', '#b46bff', 0], ['ゲーム', '#ffe23d', 0], ['感興美音', '#ff1f3d', 1, '#fff2f2'],
-  ['HOTEL', '#ff3cac', 0], ['ARCADE', '#37e6ff', 0], ['OPEN24', '#ffe23d', 1], ['MIDORI', '#39ff6a', 0]];
+  ['DINER', '#39ff6a', 0], ['PIZZA', '#ffd21f', 1], ['BAR', '#ff2d55', 0], ['MUSIC', '#ff4fd8', 0], ['PARKING', '#5aa8ff', 0], ['BAGELS', '#35d6e0', 1, '#e0103c'],
+  ['THEATER', '#ff1f3d', 1, '#fff2f2'], ['BOOKS', '#3a6bff', 0], ['GRILL', '#ff5a2a', 0], ['LOFTS', '#b46bff', 0], ['GAMES', '#ffe23d', 0], ['CINEMA', '#ff1f3d', 1, '#fff2f2'],
+  ['HOTEL', '#ff3cac', 0], ['ARCADE', '#37e6ff', 0], ['OPEN24', '#ffe23d', 1], ['DELI', '#39ff6a', 0]];
 const WIDE = [
-  ['NOODLE BAR', '#ffcf33', '#1a0610'], ['夜の街 CLUB 88', '#ff4fd8', '#12041f'], ['MIDORI 24H', '#46ff86', '#03140a'], ['PIXEL ARCADE', '#48e5ff', '#04101f'],
-  ['HOTEL NOVA', '#ff5a7a', '#1a0410'], ['SAKURA BOOKS', '#120414', '#ff9ad5'], ['ネオン電機', '#06131c', '#5ff0ff'], ['LUNA PHARMACY', '#04140a', '#7dffb0'],
-  ['DRIFT GARAGE', '#ff7a2f', '#140604'], ['カフェ 月光', '#1b0d02', '#ffd76a'], ['STARLINE', '#ffffff', '#6a18ff'], ['VINYL & SOUND', '#c9a0ff', '#0d0420']];
+  ['JOE\'S PIZZA', '#ffcf33', '#1a0610'], ['CLUB 88', '#ff4fd8', '#12041f'], ['CORNER DELI 24H', '#46ff86', '#03140a'], ['PIXEL ARCADE', '#48e5ff', '#04101f'],
+  ['HOTEL NOVA', '#ff5a7a', '#1a0410'], ['HUDSON BOOKS', '#120414', '#ff9ad5'], ['ELECTRONICS', '#06131c', '#5ff0ff'], ['LUNA PHARMACY', '#04140a', '#7dffb0'],
+  ['DRIFT GARAGE', '#ff7a2f', '#140604'], ['BROOKLYN COFFEE', '#1b0d02', '#ffd76a'], ['STARLINE', '#ffffff', '#6a18ff'], ['VINYL & SOUND', '#c9a0ff', '#0d0420']];
 export const CITY = {}; const reg = (id, W, H, f) => { CITY[id] = { w: W, h: H, draw: (c, w, h) => { c.save(); c.scale(w / W, h / H); f(c, W, H); c.restore(); } }; };
 {
+  ['GRAND CITY MALL', 'HUDSON MALL', 'EMPIRE MALL'].forEach((t, i) => reg('m' + i, 1536, 256, (c, w, h) => { c.fillStyle = '#0b0c10'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffc05a'; c.lineWidth = 8; c.strokeRect(12, 12, w - 24, h - 24); c.fillStyle = '#fff1d6'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 158px ${NEON}`; glo(c, '#ffb050', 22); c.fillText(t, w / 2, h / 2 + 6, w - 90); }));
   // tall hanging signs
   TALL.forEach(([t, col, panel, ink], i) => reg('t' + i, 128, 576, (c, w, h) => {
     if (panel) { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, col); g.addColorStop(.5, ink ? '#ffffff' : '#fff6d0'); g.addColorStop(1, col); c.fillStyle = col; c.fillRect(0, 0, w, h); c.globalAlpha = ink ? .12 : .35; c.fillStyle = g; c.fillRect(0, 0, w, h); c.globalAlpha = 1; }
@@ -18,7 +19,7 @@ export const CITY = {}; const reg = (id, W, H, f) => { CITY[id] = { w: W, h: H, 
     const ch = [...t], top = panel ? 20 : 96, sz = Math.min(100, (h - top - 26) / ch.length);
     c.font = `${sz * .94}px ${JP}`; c.fillStyle = panel ? (ink || '#1a0510') : col; if (panel) c.shadowBlur = 0;
     ch.forEach((q, k) => { const y = top + sz * (k + .5) + (h - top - 26 - sz * ch.length) / 2; if (q === 'ー') { c.save(); c.translate(w / 2, y); c.rotate(Math.PI / 2); c.fillText(q, 0, 0); c.restore(); } else c.fillText(q, w / 2, y); });
-    if (!panel) { c.strokeStyle = '#ff2b45'; glo(c, '#ff2b45', 16); c.lineWidth = 7; c.beginPath(); c.arc(w / 2, 56, 32, 0, 7); c.stroke(); c.fillStyle = '#ff5a6e'; c.font = `38px ${JP}`; c.fillText([...'夢龍花猫音夜光東'][i % 8], w / 2, 58); }
+    if (!panel) { c.strokeStyle = '#ff2b45'; glo(c, '#ff2b45', 16); c.lineWidth = 7; c.beginPath(); c.arc(w / 2, 56, 32, 0, 7); c.stroke(); c.fillStyle = '#ff5a6e'; c.font = `38px ${JP}`; c.fillText([...'NYBKSOHO'][i % 8], w / 2, 58); }
   }));
   // shop fronts
   WIDE.forEach(([t, fg, bg], i) => reg('w' + i, 512, 128, (c, w, h) => {

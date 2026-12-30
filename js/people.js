@@ -29,11 +29,11 @@ void main(){ vU=uv*4.095875; vK=aK.xy; vE=iE; mat4 M=pose(iA.x)*(1.-iA.z)+pose(i
 export const FS = `precision highp sampler2DArray; uniform sampler2DArray tCol,tNor; in vec2 vU; in vec3 vN,vP; flat in vec2 vK; flat in vec4 vE; in float vH; in vec3 vB; flat in vec4 vW0,vW1,vW2,vW3;
 // blood that soaks into the cloth and runs down
 vec2 wet(vec4 w,vec3 n){ if(w.w<.002) return vec2(0.); vec3 d=vB-w.xyz; float hole=smoothstep(.013,.007,length(d.xy)+.6*abs(d.z)*0.); d.y*=d.y<0.?.42+.5*n.y:1.1; float r=length(d)*(1.+.9*(n.x-.5)+.35*(n.z-.5)); return vec2(smoothstep(w.w*1.02,w.w*.90,r),hole*step(length(d),w.w)); }
-vec3 room(vec3 n){ return vE.rgb*(.74+.46*n.y+.10*n.x); }
+vec3 room(vec3 n){ return vE.rgb*(vec3(.40,.44,.54)*(.8+.3*n.y)+vec3(1.02,.88,.70)*pow(max(0.,dot(n,normalize(vec3(.42,.80,.43)))*.62+.38),1.7)*1.05); } // a warm light from above, cool shadow
 #ifdef GORE
 uniform vec4 uGash; uniform float uOpen,uZ;
 #endif
-void main(){ if(vK.x>2.5&&vK.x<5.){ o_=vec4(tone(vec3(.8,1.,1.5)),1.); return; } vec4 t=texture(tCol,vec3(vU,vK.y)); vec3 N=normalize(vN),E=normalize(cameraPosition-vP),al=t.rgb; bool hair=vK.x>1.5&&vK.x<5.; float ro=.6,al_=1.;
+void main(){ if(vK.x>2.5&&vK.x<5.){ o_=vec4(tone(vec3(.8,1.,1.5)),1.); return; } vec4 t=texture(tCol,vec3(vU,vK.y),-.9); t.rgb=clamp(t.rgb+(t.rgb-texture(tCol,vec3(vU,vK.y),1.4).rgb)*.45,0.,1.); vec3 N=normalize(vN),E=normalize(cameraPosition-vP),al=t.rgb; bool hair=vK.x>1.5&&vK.x<5.; float ro=.6,al_=1.;
  if(hair){ vec2 d=fwidth(vU)*1024.; float mip=max(0.,log2(max(d.x,d.y))); al_=clamp((t.a*(1.+mip*.22)-.42)/max(fwidth(t.a),.02)+.5,0.,1.); if(al_<.06) discard; if(dot(N,E)<0.) N=-N; }
  else { vec3 h=texture(tNor,vec3(vU,vK.y)).rgb; ro=clamp(h.b,.25,1.); vec2 g=h.rg*2.-1.; vec3 a=dFdx(vP),b=dFdy(vP); vec2 u=dFdx(vU),v=dFdy(vU); vec3 p2=cross(b,N),p1=cross(N,a),T=p2*u.x+p1*v.x,B=p2*u.y+p1*v.y; float m=inversesqrt(max(dot(T,T),dot(B,B))+1e-20); N=normalize(T*m*g.x-B*m*g.y+N*sqrt(max(.05,1.-dot(g,g)))); 
 #ifndef GORE
@@ -53,7 +53,7 @@ void main(){ if(vK.x>2.5&&vK.x<5.){ o_=vec4(tone(vec3(.8,1.,1.5)),1.); return; }
  float skin=smoothstep(.05,.16,al.r-al.b)*step(.12,al.r)*(vK.x>.5&&!hair?1.:.55*step(al.b,al.g*1.02))*(1.-bl); vec3 Ls=in_?room(G):streetL(vP,G); Ls=Ls/(1.+.20*Ls); L=mix(L,mix(Ls,L,vec3(.45,.75,.85)),skin); float occ=hair?.80:smoothstep(-.9,.25,N.y+.35);
  vec3 c=al*L*1.10*mix(.72,1.,occ); vec3 R=reflect(-E,N); float gl=1.-ro, f=.04+.45*pow(1.-nv,5.)*(.35+gl*.65); vec3 S=in_?vE.rgb*(.25+1.5*smoothstep(.35+.25*gl,.95,R.y)):Ls*(.5+1.1*max(0.,R.y));
  if(hair){ vec3 H=normalize(E+vec3(0.,1.,0.)); float th=dot(normalize(cross(N,vec3(N.z,.01,-N.x))),H); c+=al*S*.55*pow(max(0.,1.-th*th),18.); } else c+=S*f*(.4+gl*1.3)*(1.+skin*.5);
- c+=al*skin*vec3(.09,.025,.012)*(1.-nv)*dot(L,vec3(.4)); o_=vec4(tone(in_?c:haze(c,vP)),al_); }`;
+ c+=al*skin*vec3(.09,.025,.012)*(1.-nv)*dot(L,vec3(.4)); { float rm=pow(1.-nv,3.5)*smoothstep(-.2,.7,N.y+.35*dot(N,normalize(vec3(-.6,.2,-.7)))); c+=(al*.8+.08)*S*rm*.9; c*=mix(.80,1.,smoothstep(0.,.5,vH)); } o_=vec4(tone(in_?c:haze(c,vP)),al_); }`;
 const R = Math.random, CIV = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15];
 export class People {
   constructor(scene) { this.scene = scene; this.list = []; this.fixed = []; this.near = 22; }
